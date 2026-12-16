@@ -1164,7 +1164,7 @@ const KEY = "ee_trainer_v7";
 const CONTENT_VER = 12;   /* 12.16 : 본부 빨간책자 #10 기준 전문 교정 → 옛 저장본문 대신 새 본문 */
 const state = {
   lang:"ko", corpus:"full", sec:0, part:0, mode:"read",
-  scale:1, theme:"light", themeAuto:true, speed:1.10, pitch:1.00, vv:3, voiceAge:"m60", voiceURI50:{}, voiceURI:{}, voiceURIb:{}, voiceURIc:{}, voiceURId:{}, voiceGender:true,
+  scale:1, theme:"light", themeAuto:true, speed:1.10, pitch:1.00, vv:4, voiceAge:"m60", voiceURI50:{}, voiceURI:{}, voiceURIb:{}, voiceURIc:{}, voiceURId:{}, voiceGender:true,
   content:null, scores:{}, round:0,
   wholeLevel:0, hist:[], focus:false,
 };
@@ -1761,7 +1761,7 @@ function save(){
   try{
     localStorage.setItem(KEY, JSON.stringify({
       v:1, lang:state.lang, sec:state.sec, part:state.part, mode:state.mode,
-      scale:state.scale, theme:state.theme, themeAuto:!!state.themeAuto, speed:state.speed, pitch:state.pitch, vv:3, voiceAge:state.voiceAge, voiceURI50:state.voiceURI50, voiceURI:state.voiceURI, voiceURIb:state.voiceURIb, voiceURIc:state.voiceURIc, voiceURId:state.voiceURId, voiceGender:state.voiceGender!==false, corpus:state.corpus,
+      scale:state.scale, theme:state.theme, themeAuto:!!state.themeAuto, speed:state.speed, pitch:state.pitch, vv:4, voiceAge:state.voiceAge, voiceURI50:state.voiceURI50, voiceURI:state.voiceURI, voiceURIb:state.voiceURIb, voiceURIc:state.voiceURIc, voiceURId:state.voiceURId, voiceGender:state.voiceGender!==false, corpus:state.corpus,
       content:state.content, scores:state.scores, wholeLevel:state.wholeLevel, hist:(state.hist||[]).slice(-800), wheelHide:!!state.wheelHide, exArt:(state.exArt!==false), focus:!!state.focus, contentVer:CONTENT_VER,
     }));
     _saveWarned = false;
@@ -1848,9 +1848,11 @@ function load(){
       state.themeAuto = (typeof d.themeAuto==="boolean") ? d.themeAuto : false;
       /* 옛 자동 기본값(0.92·1.0)은 너무 높다는 피드백 → 낮고 편안한 톤(0.85)으로 1회 보정 */
       /* 12.16 V2: '너무 AI·20대·느림' 피드백 → 전역 음높이 왜곡 제거(1.0), 기본 속도 1.10 으로 1회 보정 */
-      if(d.vv!==2 && d.vv!==3){ state.pitch = 1.00; if(!isFinite(d.speed) || +d.speed<1.05) state.speed = 1.10; }
+      if(d.vv!==2 && d.vv!==3 && d.vv!==4){ state.pitch = 1.00; if(!isFinite(d.speed) || +d.speed<1.05) state.speed = 1.10; }
       /* 12.16 V3: 웹툰 4인 나이 기준 기본값(전도자 60대 초반 남성)으로 1회 보정 */
-      if(d.vv!==3) state.voiceAge = "m60";
+      if(d.vv!==3 && d.vv!==4) state.voiceAge = "m60";
+      /* 12.16 V4: 68세 자리에 잘못 저장된 음성 선택을 1회 비움(자동 = 남성 음성) */
+      if(d.vv!==4){ state.voiceURI50 = {}; state.voiceURI = {}; }
     }
   }catch(e){}
   if(!LANGS.includes(state.lang)) state.lang="ko";
@@ -2175,12 +2177,15 @@ const TTS = {
     const FEMALE=/female|여성|여자|sunhi|yuna|sora|heami|suhyun|narae|yujin|seoyeon|jimin|x-kob|x-ism|voice 1|음성 1|google 한국|samantha|karen/i;
     const gOf = v=>{ const t=(v.name||"")+" "+(v.voiceURI||""); return FEMALE.test(t)&&!/\bmale\b/i.test(t.replace(/female/ig,""))?"f":(MALE.test(t)?"m":"?"); };
     let natA = nat;
-    if(G && !state.voiceURI[lg]){ const m = r.find(v=>gOf(v)==="m"); if(m) natA = m; }
+    /* 전도자는 남성 — 저장된 선택이 여성 음성이면 무시하고 남성 음성으로(12.16 버그: 20대가 젊은 여성 음성) */
+    if(G && (!state.voiceURI[lg] || !natA || gOf(natA)==="f")){ const m = r.find(v=>gOf(v)==="m"); if(m) natA = m; }
     const used = [natA];
     const nameOf = v=> v ? (v.name||v.voiceURI) : "";
     const free = v=> !used.some(u=>nameOf(u)===nameOf(v));
     const fresh = (want)=>{ const pool = r.filter(free);
                         const byG = G&&want ? pool.filter(v=>gOf(v)===want) : pool;
+                        /* 같은 성별의 남은 음성이 없으면 다른 성별을 쓰지 말고 같은 성별 음성을 함께 쓴다(높낮이로 구분) */
+                        if(G && want && !byG.length){ const same = r.filter(v=>gOf(v)===want); if(same.length) return same.find(v=> good.test(v.name+v.voiceURI)) || same[0]; }
                         const src = byG.length ? byG : pool;
                         return src.find(v=> good.test(v.name+v.voiceURI)) || src[0] || null; };
     const take = (map,want)=>{ const v = pickU(map) || fresh(want); if(v) used.push(v); return v || natA; };
@@ -2191,11 +2196,16 @@ const TTS = {
     if(state.voiceAge!=="m20"){
       const u50 = (state.voiceURI50||{})[lg];
       v50 = u50 ? this.voices.find(v=>v.voiceURI===u50) : null;
-      if(!v50){ const others = r.filter(v=> nameOf(v)!==nameOf(natA) && free(v));
+      if(v50 && gOf(v50)==="f") v50 = null;                 /* 68세 남성 자리에 여성 음성 금지(12.16 버그) */
+      if(!v50){
+        /* 남성 음성만 후보 — 대상자·훈련생1(여성 역할)이 먼저 가져갔더라도 남성이면 쓸 수 있게 free() 미적용 */
+        const males = r.filter(v=> gOf(v)==="m");
         const deep=/bongjin|gookmin|seungjun|daniel/i;
-        v50 = others.find(v=>gOf(v)==="m" && deep.test(v.name+v.voiceURI))
-           || others.find(v=>gOf(v)==="m" && v.localService!==false) || others.find(v=>gOf(v)==="m")
-           || (natA && natA.localService===false ? r.find(v=>v.localService!==false) : null); }
+        const notA = males.filter(v=> nameOf(v)!==nameOf(natA));
+        v50 = notA.find(v=> deep.test(v.name+v.voiceURI)) || notA[0]
+           || (gOf(natA)==="m" ? natA : null)                 /* 남성 음성이 하나뿐이면 그 음성을 낮게 */
+           || males[0] || null;                               /* 남성 음성이 없으면 null → 기본 음성을 낮게(aLow) */
+      }
       if(v50) used.push(v50);
     }
     const vd = take(state.voiceURId,"m");
@@ -2541,8 +2551,8 @@ function renderVoicePicker(){
     </div>
     <div style="margin-top:6px"><span style="font-weight:800;margin-right:6px">68세 음성</span>
     <select class="btn" id="voiceSel50" aria-label="68세 전도자 음성">
-      <option value="">자동(20대와 다른 음성)</option>
-      ${vs.map(v=>`<option value="${esc(v.voiceURI)}" ${(state.voiceURI50||{})[state.lang]===v.voiceURI?'selected':''}>${esc(v.name)}${v.localService===false?' (온라인·톤 고정)':''}</option>`).join("")}
+      <option value="">자동(남성 음성 · 중후한 음성 우선)</option>
+      ${vs.filter(v=>!/female|여성|여자|sunhi|yuna|sora|heami|suhyun|narae|yujin|seoyeon|jimin|x-kob|x-ism|samantha|karen/i.test((v.name||"")+" "+(v.voiceURI||"")) || /\bmale\b/i.test(((v.name||"")+" "+(v.voiceURI||"")).replace(/female/ig,""))).map(v=>`<option value="${esc(v.voiceURI)}" ${(state.voiceURI50||{})[state.lang]===v.voiceURI?'selected':''}>${esc(v.name)}${v.localService===false?' (온라인·톤 고정)':''}</option>`).join("")}
     </select></div>
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
       <label class="btn" style="display:flex;gap:6px;align-items:center"><input type="radio" name="vAge" value="m20" ${state.voiceAge==="m20"?'checked':''}> 20대 청년 남성</label>
@@ -4383,6 +4393,6 @@ setInterval(()=>{const t=document.getElementById('recToggle');const on=!!(t&&/�
 }catch(e){console.warn('skin',e)}})();
 
 /* 버전 표시 : 이 글자가 보이면 새 버전이 실제로 실행된 것 */
-try{ var _vt=document.getElementById("verTag"); if(_vt) _vt.textContent="12.16 새 버전 · 목소리 68·57·45·48"; }catch(e){}
+try{ var _vt=document.getElementById("verTag"); if(_vt) _vt.textContent="12.16 새 버전② · 68세 남성 음성 수정"; }catch(e){}
 </script>
 </body></html>
