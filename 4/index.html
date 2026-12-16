@@ -1,0 +1,89 @@
+<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>4. M1~M9 설계서 한눈에 보기</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{--bg:#F3F2EE;--surface:#FFFFFF;--fg:#1E2330;--muted:#636B7A;--line:#E2E0D8;--accent:#3E3A8C;--accent-fg:#FFFFFF;--stage:#E6E4DE;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171E;--surface:#1C212B;--fg:#E8EAEE;--muted:#9AA3B2;--line:#2C3443;--accent:#A9A4F2;--accent-fg:#14122E;--stage:#0E1117;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171E;--surface:#1C212B;--fg:#E8EAEE;--muted:#9AA3B2;--line:#2C3443;--accent:#A9A4F2;--accent-fg:#14122E;--stage:#0E1117;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:"Noto Sans KR","Apple SD Gothic Neo",sans-serif;margin:0;display:flex;flex-direction:column;overflow:hidden}
+header{padding-block:10px 6px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:6px}
+h1{font-size:17px;font-weight:900;margin:0;text-wrap:balance}
+.sub{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.tabs button{flex:0 0 auto;display:grid;justify-items:center;gap:2px;font:inherit;font-size:12px;font-weight:700;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:4px 6px 3px;cursor:pointer;min-width:54px}
+.tabs button img{height:44px;width:auto;border-radius:3px;display:block}
+.tabs button[aria-current="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.stage{flex:1;position:relative;overflow:hidden;background:var(--stage);touch-action:none;cursor:grab}
+.stage.drag{cursor:grabbing}
+.stage img#pg{position:absolute;left:0;top:0;transform-origin:0 0;user-select:none;-webkit-user-drag:none;max-width:none;box-shadow:0 2px 14px rgba(0,0,0,.18);background:#fff}
+.bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding-block:8px calc(8px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));background:var(--surface);border-top:1px solid var(--line)}
+.bar button{font:inherit;font-weight:700;font-size:15px;min-width:44px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.bar button.pri{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.bar .lab{font-size:13px;color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums}
+.hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(20,22,30,.78);color:#fff;font-size:12.5px;padding:6px 12px;border-radius:20px;pointer-events:none;transition:opacity .6s;white-space:nowrap}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:14px;pointer-events:none}
+</style>
+<header>
+<h1>4. M1~M9 설계서 한눈에 보기</h1>
+<div class="sub">「만화로 익히는 전도폭발 복음」 설계서 요약 9장 · 고화질(300dpi) · 두 손가락으로 벌리거나 두 번 탭하면 확대, 끌어서 이동</div>
+<nav class="tabs" id="tabs" aria-label="설계서 선택"></nav>
+</header>
+<div class="stage" id="stage"><div class="load" id="load">불러오는 중…</div><img id="pg" alt=""><div class="hint" id="hint">두 번 탭 = 확대 · 끌어서 이동 · 두 손가락 = 자유 확대</div></div>
+<div class="bar">
+<button type="button" id="prev" aria-label="이전 설계서">‹</button>
+<button type="button" id="next" aria-label="다음 설계서">›</button>
+<button type="button" id="zout" aria-label="축소">－</button>
+<button type="button" id="zin" aria-label="확대">＋</button>
+<button type="button" id="fit" class="pri">전체 보기</button>
+<span class="lab" id="lab"></span>
+</div>
+<script>
+const D=[
+["M01","캐릭터 통합","V19.3 · 12.05 C2·C4 얼굴 확정 · C1 실외 얼굴 수정 · C3 시트 얼굴로 교체 · C2·C4 그림 고화질(600dpi)"],
+["M02","그림체","V5.1 그림 견본판 (V5.2 = 45/55 확정 문장만 추가)"],
+["M03","색상","V8.3"],
+["M04","교육 소품 8종","V8.6"],
+["M05","공간·거실","V5.8"],
+["M06","카메라","V7.3 그림판 (칸별 값은 V7.5)"],
+["M07","블로킹","V7.5 그림판 (칸별 값은 V7.8)"],
+["M08","쪽·칸·인쇄","V19.6"],
+["M09","대사·텍스트","V14.1"]];
+const tabs=document.getElementById('tabs'),stage=document.getElementById('stage'),img=document.getElementById('pg'),lab=document.getElementById('lab'),load=document.getElementById('load');
+let cur=0,s=1,x=0,y=0,fitS=1;
+D.forEach((d,i)=>{const b=document.createElement('button');b.type='button';b.innerHTML=`<img src="img/t${String(i+1).padStart(2,'0')}.jpg" alt="">${d[0]}`;b.addEventListener('click',()=>show(i));tabs.appendChild(b)});
+function apply(){img.style.transform=`translate(${x}px,${y}px) scale(${s})`;lab.textContent=`${D[cur][0]} ${D[cur][1]} · ${D[cur][2]} · ${Math.round(s/fitS*100)}%`}
+function clamp(){const W=stage.clientWidth,H=stage.clientHeight,w=img.naturalWidth*s,h=img.naturalHeight*s;
+ x=w<=W?(W-w)/2:Math.min(0,Math.max(W-w,x));y=h<=H?(H-h)/2:Math.min(0,Math.max(H-h,y))}
+function fit(){if(!img.naturalWidth)return;const W=stage.clientWidth,H=stage.clientHeight;fitS=Math.min(W/img.naturalWidth,H/img.naturalHeight)*0.97;s=fitS;clamp();apply()}
+function zoomAt(f,cx,cy){const ns=Math.min(Math.max(s*f,fitS),fitS*12);const k=ns/s;x=cx-(cx-x)*k;y=cy-(cy-y)*k;s=ns;clamp();apply()}
+function show(i){cur=(i+D.length)%D.length;load.hidden=false;img.style.opacity=0;img.src=`img/m${String(cur+1).padStart(2,'0')}.jpg`;img.alt=D[cur][0]+' '+D[cur][1]+' 설계서';
+ [...tabs.children].forEach((b,k)=>b.setAttribute('aria-current',String(k===cur)));tabs.children[cur].scrollIntoView({inline:'center',block:'nearest'});
+ try{localStorage.setItem('m7cur',cur)}catch(e){}}
+img.addEventListener('load',()=>{load.hidden=true;img.style.opacity=1;fit()});
+addEventListener('resize',fit);
+document.getElementById('prev').onclick=()=>show(cur-1);document.getElementById('next').onclick=()=>show(cur+1);
+document.getElementById('fit').onclick=fit;
+const mid=()=>[stage.clientWidth/2,stage.clientHeight/2];
+document.getElementById('zin').onclick=()=>zoomAt(1.6,...mid());document.getElementById('zout').onclick=()=>zoomAt(1/1.6,...mid());
+stage.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*0.0018),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+const P=new Map();let last=null,pinch=null,tap=0;
+stage.addEventListener('pointerdown',e=>{stage.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);stage.classList.add('drag');hideHint();
+ if(P.size===1){const now=Date.now();if(now-tap<300){const r=stage.getBoundingClientRect();const cx=e.clientX-r.left,cy=e.clientY-r.top;if(s<fitS*1.5)zoomAt(3,cx,cy);else fit();tap=0}else tap=now;last=[e.clientX,e.clientY]}
+ if(P.size===2){const [a,b]=[...P.values()];pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),s}}});
+stage.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,[e.clientX,e.clientY]);const r=stage.getBoundingClientRect();
+ if(P.size===2&&pinch){const [a,b]=[...P.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);const cx=(a[0]+b[0])/2-r.left,cy=(a[1]+b[1])/2-r.top;zoomAt(pinch.s*d/pinch.d/s,cx,cy)}
+ else if(P.size===1&&last){x+=e.clientX-last[0];y+=e.clientY-last[1];last=[e.clientX,e.clientY];clamp();apply()}});
+const up=e=>{P.delete(e.pointerId);if(P.size<2)pinch=null;if(P.size===1){last=[...P.values()][0]}else{last=null;stage.classList.remove('drag')}};
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);
+addEventListener('keydown',e=>{if(e.key==='ArrowRight')show(cur+1);if(e.key==='ArrowLeft')show(cur-1);if(e.key==='+'||e.key==='=')zoomAt(1.6,...mid());if(e.key==='-')zoomAt(1/1.6,...mid());if(e.key==='0')fit()});
+let hid=false;function hideHint(){if(hid)return;hid=true;document.getElementById('hint').style.opacity=0}
+setTimeout(hideHint,5000);
+let start=0;try{const h=location.hash.match(/^#m0?([1-9])$/i);start=h?+h[1]-1:+(localStorage.getItem('m7cur')||0)}catch(e){}
+show(start||0);
+addEventListener('hashchange',()=>{const h=location.hash.match(/^#m0?([1-9])$/i);if(h)show(+h[1]-1)});
+</script>
+
+</body></html>
