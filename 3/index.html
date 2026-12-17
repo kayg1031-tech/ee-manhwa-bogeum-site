@@ -1164,7 +1164,7 @@ const KEY = "ee_trainer_v7";
 const CONTENT_VER = 12;   /* 12.16 : 본부 빨간책자 #10 기준 전문 교정 → 옛 저장본문 대신 새 본문 */
 const state = {
   lang:"ko", corpus:"full", sec:0, part:0, mode:"read",
-  scale:1, theme:"light", themeAuto:true, speed:1.10, pitch:1.00, vv:4, voiceAge:"m60", voiceURI50:{}, voiceURI:{}, voiceURIb:{}, voiceURIc:{}, voiceURId:{}, voiceGender:true,
+  scale:1, theme:"light", themeAuto:true, speed:1.10, pitch:1.00, vv:5, voiceAge:"m60", voiceURI50:{}, voiceURI:{}, voiceURIb:{}, voiceURIc:{}, voiceURId:{}, voiceGender:true,
   content:null, scores:{}, round:0,
   wholeLevel:0, hist:[], focus:false,
 };
@@ -1761,7 +1761,7 @@ function save(){
   try{
     localStorage.setItem(KEY, JSON.stringify({
       v:1, lang:state.lang, sec:state.sec, part:state.part, mode:state.mode,
-      scale:state.scale, theme:state.theme, themeAuto:!!state.themeAuto, speed:state.speed, pitch:state.pitch, vv:4, voiceAge:state.voiceAge, voiceURI50:state.voiceURI50, voiceURI:state.voiceURI, voiceURIb:state.voiceURIb, voiceURIc:state.voiceURIc, voiceURId:state.voiceURId, voiceGender:state.voiceGender!==false, corpus:state.corpus,
+      scale:state.scale, theme:state.theme, themeAuto:!!state.themeAuto, speed:state.speed, pitch:state.pitch, vv:5, voiceAge:state.voiceAge, voiceURI50:state.voiceURI50, voiceURI:state.voiceURI, voiceURIb:state.voiceURIb, voiceURIc:state.voiceURIc, voiceURId:state.voiceURId, voiceGender:state.voiceGender!==false, corpus:state.corpus,
       content:state.content, scores:state.scores, wholeLevel:state.wholeLevel, hist:(state.hist||[]).slice(-800), wheelHide:!!state.wheelHide, exArt:(state.exArt!==false), focus:!!state.focus, contentVer:CONTENT_VER,
     }));
     _saveWarned = false;
@@ -1848,11 +1848,13 @@ function load(){
       state.themeAuto = (typeof d.themeAuto==="boolean") ? d.themeAuto : false;
       /* 옛 자동 기본값(0.92·1.0)은 너무 높다는 피드백 → 낮고 편안한 톤(0.85)으로 1회 보정 */
       /* 12.16 V2: '너무 AI·20대·느림' 피드백 → 전역 음높이 왜곡 제거(1.0), 기본 속도 1.10 으로 1회 보정 */
-      if(d.vv!==2 && d.vv!==3 && d.vv!==4){ state.pitch = 1.00; if(!isFinite(d.speed) || +d.speed<1.05) state.speed = 1.10; }
+      if(d.vv!==2 && d.vv!==3 && d.vv!==4 && d.vv!==5){ state.pitch = 1.00; if(!isFinite(d.speed) || +d.speed<1.05) state.speed = 1.10; }
       /* 12.16 V3: 웹툰 4인 나이 기준 기본값(전도자 60대 초반 남성)으로 1회 보정 */
-      if(d.vv!==3 && d.vv!==4) state.voiceAge = "m60";
+      if(d.vv!==3 && d.vv!==4 && d.vv!==5) state.voiceAge = "m60";
       /* 12.16 V4: 68세 자리에 잘못 저장된 음성 선택을 1회 비움(자동 = 남성 음성) */
-      if(d.vv!==4){ state.voiceURI50 = {}; state.voiceURI = {}; }
+      if(d.vv!==4 && d.vv!==5){ state.voiceURI50 = {}; state.voiceURI = {}; }
+      /* 12.17 V5: 「68세가 20대처럼 들림 · 대상자 여성 AI 같음」 → 68세·대상자 음성 선택 1회 비움(자동 재배정) · 기본 68세로 */
+      if(d.vv!==5){ state.voiceURI50 = {}; state.voiceURIb = {}; state.voiceAge = "m60"; }
     }
   }catch(e){}
   if(!LANGS.includes(state.lang)) state.lang="ko";
@@ -2189,7 +2191,9 @@ const TTS = {
                         const src = byG.length ? byG : pool;
                         return src.find(v=> good.test(v.name+v.voiceURI)) || src[0] || null; };
     const take = (map,want)=>{ const v = pickU(map) || fresh(want); if(v) used.push(v); return v || natA; };
-    const vb = take(state.voiceURIb,"f"), vc = take(state.voiceURIc,"f");
+    let vb = take(state.voiceURIb,"f"); const vc = take(state.voiceURIc,"f");
+    /* 12.17 : 대상자에게 남은 음성이 저품질(기계음)이면, 가장 자연스러운 음성을 같이 쓴다(전도자는 낮게 · 대상자는 원음으로 구분) */
+    if(!pickU(state.voiceURIb) && vb && r[0] && (!G || gOf(r[0])!=="m") && this.voiceScore(vb)+2 < this.voiceScore(r[0])) vb = r[0];
     /* 60대 전용 음성 — 훈련생2(40대)보다 먼저 고른다 : 가장 중후한 음성(BongJin 등)은 60대 전도자에게
        ① 사용자가 고른 음성 ② 20대와 다른 남성 음성(중후한 이름 우선 → 기기 내장 → 그 외) ③ 기기 내장 음성 */
     let v50 = null;
@@ -2200,11 +2204,11 @@ const TTS = {
       if(!v50){
         /* 남성 음성만 후보 — 대상자·훈련생1(여성 역할)이 먼저 가져갔더라도 남성이면 쓸 수 있게 free() 미적용 */
         const males = r.filter(v=> gOf(v)==="m");
-        const deep=/bongjin|gookmin|seungjun|daniel/i;
-        const notA = males.filter(v=> nameOf(v)!==nameOf(natA));
-        v50 = notA.find(v=> deep.test(v.name+v.voiceURI)) || notA[0]
-           || (gOf(natA)==="m" ? natA : null)                 /* 남성 음성이 하나뿐이면 그 음성을 낮게 */
-           || males[0] || null;                               /* 남성 음성이 없으면 null → 기본 음성을 낮게(aLow) */
+        /* 12.17 : 중후한 음성 우선(봉진·국민·승준·인준) · 젊은 음성(현수 등)은 맨 뒤 — 같은 음성을 20대와 함께 써도 됨 */
+        const deep=/bongjin|gookmin|seungjun|injoon|daniel/i, young=/hyunsu|multilingual|minsu|jian/i;
+        const ord = males.slice().sort((x,y)=> (young.test(x.name+x.voiceURI)?1:0)-(young.test(y.name+y.voiceURI)?1:0));
+        v50 = ord.find(v=> deep.test(v.name+v.voiceURI)) || ord.find(v=> !young.test(v.name+v.voiceURI)) || ord[0]
+           || null;                                           /* 남성 음성이 없으면 null → 기본 음성을 낮게(aLow) */
       }
       if(v50) used.push(v50);
     }
@@ -2220,8 +2224,9 @@ const TTS = {
          대상자 C4 = 57세 여성(차분, 약간 낮게) · 훈련생1 C2 = 45세 여성(밝고 부드럽게) · 훈련생2 C3 = 48세 남성(안정적) */
       a: state.voiceAge==="m20"
         ? { voice: nat, pitch: aLow ? 0.86 : 1.00, rate: 1.08 }
-        : { voice: nat, pitch: aLow ? 0.64 : 0.70, rate: 0.90 },
-      b:{ voice: vb,  pitch: dup(vb) ? 1.04 : 0.92, rate: 0.98 },
+        : { voice: nat, pitch: aLow ? 0.52 : 0.58, rate: 0.80 },     /* 12.17② : 「아직 30대」 피드백 → 68세 — 훨씬 낮고 느긋하게(중후하게) */
+      /* 12.17 대상자(57세 여성) : 음높이 변형은 기계음의 주원인 → 원음 그대로(1.0) · 조금 천천히 자연스럽게 */
+      b:{ voice: vb,  pitch: dup(vb) ? 1.04 : 1.00, rate: 0.94 },
       /* 훈련생 음성이 모자라면 : 훈1은 대상자 음성(있으면)을 높게, 훈2는 전도자 음성을 중간 높이로 */
       c:dup(vc) ? { voice: dup(vb)?nat:vb, pitch: dup(vb)?1.20:1.06, rate: 1.04 } : { voice: vc, pitch: 1.00, rate: 1.04 },
       d:dup(vd) ? { voice: nat, pitch: aLow?0.90:0.96, rate: 1.02 }             : { voice: vd, pitch: 0.94, rate: 1.02 },
@@ -4393,6 +4398,6 @@ setInterval(()=>{const t=document.getElementById('recToggle');const on=!!(t&&/�
 }catch(e){console.warn('skin',e)}})();
 
 /* 버전 표시 : 이 글자가 보이면 새 버전이 실제로 실행된 것 */
-try{ var _vt=document.getElementById("verTag"); if(_vt) _vt.textContent="12.16 새 버전② · 68세 남성 음성 수정"; }catch(e){}
+try{ var _vt=document.getElementById("verTag"); if(_vt) _vt.textContent="12.17 새 버전④ · 68세 더 낮고 중후하게"; }catch(e){}
 </script>
 </body></html>
