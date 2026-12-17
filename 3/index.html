@@ -686,7 +686,7 @@
     </div>
     <div class="row2">
       <label>🎚 음성 톤</label>
-      <input type="range" id="pitchR" min="0.7" max="1.15" step="0.03" value="0.85">
+      <input type="range" id="pitchR" min="0.85" max="1.15" step="0.03" value="0.85">
       <span class="pill" id="ptVal">0.85</span>
     </div>
     <div class="row3">
@@ -1164,7 +1164,7 @@ const KEY = "ee_trainer_v7";
 const CONTENT_VER = 12;   /* 12.16 : 본부 빨간책자 #10 기준 전문 교정 → 옛 저장본문 대신 새 본문 */
 const state = {
   lang:"ko", corpus:"full", sec:0, part:0, mode:"read",
-  scale:1, theme:"light", themeAuto:true, speed:1.10, pitch:1.00, vv:5, voiceAge:"m60", voiceURI50:{}, voiceURI:{}, voiceURIb:{}, voiceURIc:{}, voiceURId:{}, voiceGender:true,
+  scale:1, theme:"light", themeAuto:true, speed:1.10, pitch:1.00, vv:6, voiceAge:"m60", voiceURI50:{}, voiceURI:{}, voiceURIb:{}, voiceURIc:{}, voiceURId:{}, voiceGender:true,
   content:null, scores:{}, round:0,
   wholeLevel:0, hist:[], focus:false,
 };
@@ -1761,7 +1761,7 @@ function save(){
   try{
     localStorage.setItem(KEY, JSON.stringify({
       v:1, lang:state.lang, sec:state.sec, part:state.part, mode:state.mode,
-      scale:state.scale, theme:state.theme, themeAuto:!!state.themeAuto, speed:state.speed, pitch:state.pitch, vv:5, voiceAge:state.voiceAge, voiceURI50:state.voiceURI50, voiceURI:state.voiceURI, voiceURIb:state.voiceURIb, voiceURIc:state.voiceURIc, voiceURId:state.voiceURId, voiceGender:state.voiceGender!==false, corpus:state.corpus,
+      scale:state.scale, theme:state.theme, themeAuto:!!state.themeAuto, speed:state.speed, pitch:state.pitch, vv:6, voiceAge:state.voiceAge, voiceURI50:state.voiceURI50, voiceURI:state.voiceURI, voiceURIb:state.voiceURIb, voiceURIc:state.voiceURIc, voiceURId:state.voiceURId, voiceGender:state.voiceGender!==false, corpus:state.corpus,
       content:state.content, scores:state.scores, wholeLevel:state.wholeLevel, hist:(state.hist||[]).slice(-800), wheelHide:!!state.wheelHide, exArt:(state.exArt!==false), focus:!!state.focus, contentVer:CONTENT_VER,
     }));
     _saveWarned = false;
@@ -1855,6 +1855,8 @@ function load(){
       if(d.vv!==4 && d.vv!==5){ state.voiceURI50 = {}; state.voiceURI = {}; }
       /* 12.17 V5: 「68세가 20대처럼 들림 · 대상자 여성 AI 같음」 → 68세·대상자 음성 선택 1회 비움(자동 재배정) · 기본 68세로 */
       if(d.vv!==5){ state.voiceURI50 = {}; state.voiceURIb = {}; state.voiceAge = "m60"; }
+      /* 12.17⑦ : 「여전히 로봇」 — 음높이 막대를 낮춰 둔 값이 곱해져 로봇음 → 1회 1.00으로 되돌림 */
+      if(d.vv!==6){ state.pitch = 1.00; }
     }
   }catch(e){}
   if(!LANGS.includes(state.lang)) state.lang="ko";
@@ -2225,12 +2227,12 @@ const TTS = {
          대상자 C4 = 57세 여성(차분, 약간 낮게) · 훈련생1 C2 = 45세 여성(밝고 부드럽게) · 훈련생2 C3 = 48세 남성(안정적) */
       a: state.voiceAge==="m20"
         ? { voice: nat, pitch: aLow ? 0.86 : 1.00, rate: 1.08 }
-        : { voice: nat, pitch: aLow ? 0.66 : 0.58, rate: 0.82 },     /* 12.17④ : 0.30은 「삐리삐리 로봇음」 → 기계음 없는 범위(0.66)로 되돌림 */     /* 12.17② : 「아직 30대」 피드백 → 68세 — 훨씬 낮고 느긋하게(중후하게) */
+        : { voice: nat, pitch: aLow ? 0.80 : 0.62, rate: 0.82 },     /* 12.17⑦ : 폰(여성 음성 1개) → 로봇음 안 나는 0.80 · 나이감은 느린 속도로 */     /* 12.17② : 「아직 30대」 피드백 → 68세 — 훨씬 낮고 느긋하게(중후하게) */
       /* 12.17 대상자(57세 여성) : 음높이 변형은 기계음의 주원인 → 원음 그대로(1.0) · 조금 천천히 자연스럽게 */
       b:{ voice: vb,  pitch: dup(vb) ? 1.04 : 1.00, rate: 0.94 },
       /* 훈련생 음성이 모자라면 : 훈1은 대상자 음성(있으면)을 높게, 훈2는 전도자 음성을 중간 높이로 */
       c:dup(vc) ? { voice: dup(vb)?nat:vb, pitch: dup(vb)?1.20:1.06, rate: 1.04 } : { voice: vc, pitch: 1.00, rate: 1.04 },
-      d:dup(vd) ? { voice: nat, pitch: aLow?0.80:0.96, rate: 1.02 }             : { voice: vd, pitch: 0.94, rate: 1.02 },
+      d:dup(vd) ? { voice: nat, pitch: aLow?0.88:0.96, rate: 1.02 }             : { voice: vd, pitch: 0.94, rate: 1.02 },
       n:{ voice: nat, pitch: 1.00, rate: 1.04 },
       x:{ voice: nat, pitch: 1.00, rate: 1.00 },
     };
@@ -2252,7 +2254,7 @@ const TTS = {
     if(v) u.voice = v;
     u.lang  = (v&&v.lang) || TTS_LANG[effLang()];
     u.rate  = Math.max(0.5, Math.min(2, state.speed * ((opt&&opt.rate)||1)));
-    u.pitch = Math.max(0.4, Math.min(1.6, ((opt&&opt.pitch)!=null?opt.pitch:1) * (state.pitch||1)));
+    u.pitch = Math.max(0.62, Math.min(1.5, ((opt&&opt.pitch)!=null?opt.pitch:1) * (state.pitch||1)));
     this._cur = u;          // 크롬 GC로 onend 유실되는 버그 방지(참조 유지)
     return u;
   },
@@ -2511,7 +2513,7 @@ function playSettings(){
     </div>
     <div class="row2">
       <label>🎚 음성 톤</label>
-      <input type="range" id="pitchR" min="0.7" max="1.15" step="0.03" value="${state.pitch}" />
+      <input type="range" id="pitchR" min="0.85" max="1.15" step="0.03" value="${state.pitch}" />
       <span class="pill" id="ptVal">${state.pitch.toFixed(2)}</span>
     </div>
     <div class="row3">
@@ -4399,6 +4401,6 @@ setInterval(()=>{const t=document.getElementById('recToggle');const on=!!(t&&/�
 }catch(e){console.warn('skin',e)}})();
 
 /* 버전 표시 : 이 글자가 보이면 새 버전이 실제로 실행된 것 */
-try{ var _vt=document.getElementById("verTag"); if(_vt) _vt.textContent="12.17 새 버전⑥ · 로봇음 제거(폰)"; }catch(e){}
+try{ var _vt=document.getElementById("verTag"); if(_vt) _vt.textContent="12.17 새 버전⑦ · 로봇음 제거·음높이 막대 초기화"; }catch(e){}
 </script>
 </body></html>
