@@ -58,7 +58,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </style>
 <div class="top"><b>만화복음 웹툰</b><span class="ep">1화 서론 · 2화 복음 연재 중</span><span class="tw"><button type="button" id="tocb" aria-label="목차 — 쪽 바로가기">📖 목차</button><span class="tip" id="tip" hidden>톡! 누르면 원하는 쪽으로<br><b>순간이동</b> ✨</span></span><button type="button" id="up" aria-label="맨 위로">↑</button><div class="bar" id="bar"></div></div>
 <main class="strip">
-<img class="cov" src="wp/cover.jpg?v=20261217e" alt="만화로 익히는 전도폭발 복음 표지" width="1748" height="2481">
+<img class="cov" src="wp/cover.jpg?v=20261226a" alt="만화로 익히는 전도폭발 복음 표지" width="1748" height="2481">
 <div class="gap"></div>
 <section class="toc" id="toc"><h2>목차</h2><p style="margin:0 0 4px;text-align:center;font-size:12.5px;color:var(--muted)">📍 제목이나 쪽 번호를 <b>톡!</b> 누르면 그 쪽으로 순간이동해요 · 숫자는 책 쪽수</p>
 <h3>1화 · Ⅰ.서론</h3><ol>
@@ -97,7 +97,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 const PAGES=[];for(let p=5;p<=44;p++)PAGES.push(p);
 const pad=p=>String(p).padStart(3,'0');
-document.getElementById('list').innerHTML=PAGES.map((p,i)=>`${i?'<div class="gap"></div>':''}<button type="button" class="pg" id="p${p}" data-i="${i}" aria-label="P${p} 크게 보기"><img src="wp/${pad(p)}.jpg?v=20261217e" alt="책 P${p}" loading="${i<2?'eager':'lazy'}" width="1562" height="2480"></button>`).join('');
+document.getElementById('list').innerHTML=PAGES.map((p,i)=>`${i?'<div class="gap"></div>':''}<button type="button" class="pg" id="p${p}" data-i="${i}" aria-label="P${p} 크게 보기"><img src="wp/${pad(p)}.jpg?v=20261226a" alt="책 P${p}" loading="${i<2?'eager':'lazy'}" width="1562" height="2480"></button>`).join('');
 const bar=document.getElementById('bar');addEventListener('scroll',()=>{const h=document.documentElement;bar.style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100||0)+'%'},{passive:true});
 document.getElementById('tocb').onclick=()=>{const t=document.getElementById('toc');scrollTo({top:t.getBoundingClientRect().top+scrollY-(document.querySelector('.top').offsetHeight||56),behavior:'smooth'})};
 document.querySelectorAll('.toc a[href^="#p"]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const t=document.getElementById(a.getAttribute('href').slice(1));if(!t)return;
@@ -113,7 +113,7 @@ function apply(){zi.style.transform=`translate(${x}px,${y}px) scale(${s})`}
 function clamp(){const W=zv.clientWidth,H=zv.clientHeight,w=zi.naturalWidth*s,h=zi.naturalHeight*s;x=w<=W?(W-w)/2:Math.min(0,Math.max(W-w,x));y=h<=H?(H-h)/2:Math.min(0,Math.max(H-h,y))}
 function fit(){if(!zi.naturalWidth)return;fitS=Math.min(zv.clientWidth/zi.naturalWidth,zv.clientHeight/zi.naturalHeight);s=fitS;clamp();apply()}
 function zoomAt(f,cx,cy){const ns=Math.min(Math.max(s*f,fitS),fitS*8);const k=ns/s;x=cx-(cx-x)*k;y=cy-(cy-y)*k;s=ns;clamp();apply()}
-function open(i){cur=(i+PAGES.length)%PAGES.length;zv.hidden=false;document.body.style.overflow='hidden';zi.src=`wp/${pad(PAGES[cur])}.jpg?v=20261217e`}
+function open(i){cur=(i+PAGES.length)%PAGES.length;zv.hidden=false;document.body.style.overflow='hidden';zi.src=`wp/${pad(PAGES[cur])}.jpg?v=20261226a`}
 zi.addEventListener('load',()=>{fit();zoomAt(zv.clientWidth/(zi.naturalWidth*s),zv.clientWidth/2,0);y=0;clamp();apply()});
 function close(){zv.hidden=true;document.body.style.overflow=''}
 document.getElementById('list').addEventListener('click',e=>{const b=e.target.closest('.pg');if(b)open(+b.dataset.i)});
